@@ -1,6 +1,6 @@
 // Navigation shell: menu depends on the user's role. Pages are placeholders until later sprints.
 const PAGES = [
-  { id: 'dashboard',     label: 'Dashboard',     roles: ['admin'],          note: 'Total revenue, order count, low-stock list and sales chart.',     sprint: 3 },
+  { id: 'dashboard',     label: 'Dashboard',     roles: ['admin'],          note: 'Total revenue, order count, low-stock list and sales chart.',     sprint: 2 },
   { id: 'products',      label: 'Products',      roles: ['admin', 'staff'], note: 'Product list with search, category filter and add/edit/delete.',  sprint: 2 },
   { id: 'categories',    label: 'Categories',    roles: ['admin'],          note: 'Manage product categories.',                                      sprint: 2 },
   { id: 'stock-in',      label: 'Stock In',      roles: ['admin'],          note: 'Record incoming stock.',                                          sprint: 2 },
