@@ -1,0 +1,18 @@
+# Inventory & Sales Dashboard (Track A, A-5)
+
+Stack: Node.js (Express), MySQL, HTML/CSS/JavaScript.
+
+## Run
+1. `npm install`
+2. Copy `.env.example` to `.env` and fill in your MySQL details and a long `JWT_SECRET`.
+3. `npm run db:init`  (creates the database, tables and two demo accounts)
+4. `npm start`  then open http://localhost:3000
+
+## Demo accounts (change after first login)
+| Role  | Email             | Password   |
+|-------|-------------------|------------|
+| Admin | admin@example.com | Admin@123  |
+| Staff | staff@example.com | Staff@123  |
+
+## Sprint 1 scope
+Project setup, database schema (6 tables), login/logout with roles, role-based navigation.
