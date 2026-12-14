@@ -8,6 +8,13 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
 app.use('/api/auth', authRoutes);
+app.use('/api/categories', require('./routes/categories'));
+app.use('/api/products', require('./routes/products'));
+app.use('/api/users', require('./routes/users'));
+app.use('/api/stock-in', require('./routes/stock'));
+app.use('/api/orders', require('./routes/orders'));
+app.use('/api/reports', require('./routes/reports'));
+app.use('/api/dashboard', require('./routes/dashboard'));
 
 // Role check demo endpoint used by tests (Admin only)
 app.get('/api/admin-check', authenticate, requireRole('admin'), (req, res) => {

@@ -16,3 +16,11 @@ Stack: Node.js (Express), MySQL, HTML/CSS/JavaScript.
 
 ## Sprint 1 scope
 Project setup, database schema (6 tables), login/logout with roles, role-based navigation.
+
+## Sprint 2 scope
+Categories and products (CRUD, search, SKU), stock-in, sales orders with automatic stock deduction (409 when stock is not enough), low-stock alerts, dashboard summary, user management (admin).
+Run all tests: `npm test` (27 tests).
+
+## Sprint 3 scope
+Sales History (date filter, order details; staff see only their own orders) and Reports (admin: revenue by day or month, bar chart, top 5 products).
+New API: GET /api/orders, GET /api/orders/:id, GET /api/reports/sales. `npm test` now runs 34 tests.

@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node src/server.js",
     "db:init": "node db/init.js",
-    "test": "node test/auth.test.js"
+    "test": "node test/auth.test.js && node test/sprint2.test.js && node test/sprint3.test.js"
   },
   "keywords": [],
   "author": "",

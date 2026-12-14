@@ -35,11 +35,19 @@ function render() {
 
   const el = document.getElementById('page');
   el.textContent = '';
-  const h = document.createElement('h2'); h.textContent = page.label; el.appendChild(h);
-  const box = document.createElement('div'); box.className = 'placeholder';
-  const p1 = document.createElement('p'); p1.textContent = page.note;
-  const p2 = document.createElement('p'); p2.textContent = 'This page is built in Sprint ' + page.sprint + '.';
-  box.append(p1, p2); el.appendChild(box);
+  const h2 = document.createElement('h2'); h2.textContent = page.label; el.appendChild(h2);
+  const body = document.createElement('div'); el.appendChild(body);
+  if (Pages[page.id]) {
+    Pages[page.id](body).catch((e) => {
+      if (e.status === 401) { Auth.clear(); location.replace('index.html'); return; }
+      const p = document.createElement('p'); p.className = 'msg bad'; p.textContent = e.message; body.appendChild(p);
+    });
+  } else {
+    const box = document.createElement('div'); box.className = 'placeholder';
+    const p1 = document.createElement('p'); p1.textContent = page.note;
+    const p2 = document.createElement('p'); p2.textContent = 'This page is built in Sprint ' + page.sprint + '.';
+    box.append(p1, p2); body.appendChild(box);
+  }
   document.title = page.label + ' - Inventory & Sales Dashboard';
 }
 
