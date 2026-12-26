@@ -24,3 +24,6 @@ Run all tests: `npm test` (27 tests).
 ## Sprint 3 scope
 Sales History (date filter, order details; staff see only their own orders) and Reports (admin: revenue by day or month, bar chart, top 5 products).
 New API: GET /api/orders, GET /api/orders/:id, GET /api/reports/sales. `npm test` now runs 34 tests.
+
+## Frontend structure
+The shared application shell and role-based navigation are in `public/app.html` and `public/js/app.js`. Shared screen implementations and UI helpers are in `public/js/pages.js`; admin-only screens are split into `public/js/admin/` by screen.

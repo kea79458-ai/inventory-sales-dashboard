@@ -29,54 +29,6 @@ function btn(text, onclick, cls) { return h('button', { type: 'button', class: '
 
 const Pages = {};
 
-// ---------- Dashboard (admin) ----------
-Pages.dashboard = async (el) => {
-  const d = await api('GET', '/api/dashboard');
-  const card = (label, value, cls) => h('div', { class: 'card ' + (cls || '') }, h('div', { class: 'card-label' }, label), h('div', { class: 'card-value' }, value));
-  el.append(
-    h('div', { class: 'cards' },
-      card('Total revenue', money(d.total_revenue)),
-      card("Today's revenue", money(d.today_revenue)),
-      card('Orders', d.order_count),
-      card('Products', d.product_count),
-      card('Low stock', d.low_stock_count, d.low_stock_count ? 'warn' : '')),
-    h('h3', {}, 'Low-stock products'),
-    table(['SKU', 'Product', 'In stock', 'Reorder level'],
-      d.low_stock.map((p) => h('tr', {}, h('td', {}, p.sku), h('td', {}, p.name), h('td', { class: 'num low' }, p.stock_qty), h('td', { class: 'num' }, p.reorder_level))),
-      'All products have enough stock.'));
-};
-
-// ---------- Categories (admin) ----------
-Pages.categories = async (el) => {
-  const msg = msgBox();
-  const name = h('input', { type: 'text', maxlength: 80, required: true });
-  let editId = null;
-  const save = h('button', { type: 'submit', class: 'btn primary' }, 'Add');
-  const cancel = btn('Cancel', () => reset(), 'hidden');
-  const reset = () => { editId = null; name.value = ''; save.textContent = 'Add'; cancel.classList.add('hidden'); };
-  const form = h('form', { class: 'inline-form', onsubmit: async (e) => {
-    e.preventDefault(); msg.clear();
-    try {
-      await (editId ? api('PUT', '/api/categories/' + editId, { name: name.value }) : api('POST', '/api/categories', { name: name.value }));
-      msg.show(editId ? 'Category updated' : 'Category added', true); reset(); load();
-    } catch (err) { msg.show(err.message); }
-  } }, field('Category name', name), save, cancel);
-  const list = h('div');
-  async function load() {
-    const rows = await api('GET', '/api/categories');
-    list.textContent = '';
-    list.append(table(['Category', 'Products', ''], rows.map((c) => h('tr', {},
-      h('td', {}, c.name), h('td', { class: 'num' }, c.product_count),
-      h('td', { class: 'actions' },
-        btn('Edit', () => { editId = c.category_id; name.value = c.name; save.textContent = 'Save'; cancel.classList.remove('hidden'); name.focus(); }),
-        btn('Delete', async () => {
-          if (!confirm('Delete category "' + c.name + '"?')) return;
-          try { await api('DELETE', '/api/categories/' + c.category_id); msg.show('Category deleted', true); load(); } catch (err) { msg.show(err.message); }
-        }, 'danger')))), 'No categories yet. Add the first one above.'));
-  }
-  el.append(form, msg, list); await load();
-};
-
 // ---------- Products ----------
 Pages.products = async (el) => {
   const isAdmin = Auth.user().role === 'admin';
@@ -134,34 +86,6 @@ Pages.products = async (el) => {
   el.append(h('div', { class: 'toolbar' }, search, catFilter, isAdmin ? btn('+ Add product', () => openForm(null), 'primary') : null), msg, formBox, list);
   await load();
 };
-
-// ---------- Stock In (admin) ----------
-Pages['stock-in'] = async (el) => {
-  const msg = msgBox();
-  const products = await api('GET', '/api/products');
-  const sel = h('select', { required: true }, h('option', { value: '' }, '-- choose product --'),
-    products.map((p) => h('option', { value: p.product_id }, p.sku + ' - ' + p.name + ' (in stock: ' + p.stock_qty + ')')));
-  const qty = h('input', { type: 'number', min: 1, step: 1, required: true });
-  const hist = h('div');
-  async function loadHist() {
-    const rows = await api('GET', '/api/stock-in');
-    hist.textContent = '';
-    hist.append(h('h3', {}, 'Latest stock-in records'), table(['Date', 'SKU', 'Product', 'Quantity', 'By'],
-      rows.map((m) => h('tr', {}, h('td', {}, fmtDate(m.created_at)), h('td', {}, m.sku), h('td', {}, m.product_name), h('td', { class: 'num' }, m.quantity), h('td', {}, m.user_name))),
-      'No stock-in records yet.'));
-  }
-  el.append(h('form', { class: 'inline-form', onsubmit: async (e) => {
-    e.preventDefault(); msg.clear();
-    try {
-      const r = await api('POST', '/api/stock-in', { product_id: Number(sel.value), quantity: Number(qty.value) });
-      msg.show('Stock added. New quantity: ' + r.stock_qty, true);
-      const opt = sel.selectedOptions[0]; opt.textContent = opt.textContent.replace(/in stock: \d+/, 'in stock: ' + r.stock_qty);
-      qty.value = ''; loadHist();
-    } catch (err) { msg.show(err.message); }
-  } }, field('Product', sel), field('Quantity received', qty), h('button', { type: 'submit', class: 'btn primary' }, 'Add stock')), msg, hist);
-  await loadHist();
-};
-
 // ---------- New Order (admin + staff) ----------
 Pages['new-order'] = async (el) => {
   const msg = msgBox();
@@ -219,45 +143,6 @@ Pages.alerts = async (el) => {
       'All products have enough stock.'));
 };
 
-// ---------- Users (admin) ----------
-Pages.users = async (el) => {
-  const msg = msgBox(), formBox = h('div'), list = h('div');
-  const me = Auth.user().user_id;
-  async function load() {
-    const rows = await api('GET', '/api/users');
-    list.textContent = '';
-    list.append(table(['Name', 'Email', 'Role', 'Status', ''], rows.map((u) => h('tr', {},
-      h('td', {}, u.name), h('td', {}, u.email), h('td', {}, u.role),
-      h('td', {}, h('span', { class: 'pill ' + (u.is_active ? 'on' : 'off') }, u.is_active ? 'Active' : 'Disabled')),
-      h('td', { class: 'actions' }, btn('Edit', () => openForm(u)),
-        u.user_id === me ? null : btn(u.is_active ? 'Disable' : 'Enable', async () => {
-          try { await api('PUT', '/api/users/' + u.user_id, { name: u.name, role: u.role, is_active: !u.is_active }); msg.show('User updated', true); load(); } catch (err) { msg.show(err.message); }
-        }, u.is_active ? 'danger' : '')))), 'No users.'));
-  }
-  function openForm(u) {
-    msg.clear(); formBox.textContent = '';
-    const f = {
-      name: h('input', { type: 'text', maxlength: 100, required: true, value: u ? u.name : '' }),
-      email: h('input', { type: 'email', maxlength: 100, required: true, value: u ? u.email : '', disabled: !!u }),
-      role: h('select', {}, ['staff', 'admin'].map((r) => h('option', { value: r, selected: u && u.role === r }, r))),
-      pw: h('input', { type: 'password', minlength: 8, autocomplete: 'new-password', required: !u, placeholder: u ? 'Leave empty to keep the old password' : '' }),
-    };
-    formBox.append(h('form', { class: 'panel', onsubmit: async (e) => {
-      e.preventDefault();
-      try {
-        if (u) await api('PUT', '/api/users/' + u.user_id, { name: f.name.value, role: f.role.value, is_active: u.is_active, password: f.pw.value });
-        else await api('POST', '/api/users', { name: f.name.value, email: f.email.value, role: f.role.value, password: f.pw.value });
-        formBox.textContent = ''; msg.show(u ? 'User updated' : 'User created', true); load();
-      } catch (err) { msg.show(err.message); }
-    } }, h('h3', {}, u ? 'Edit user' : 'Add user'),
-      h('div', { class: 'grid' }, field('Name', f.name), field('Email', f.email), field('Role', f.role), field('Password (min 8)', f.pw)),
-      h('div', { class: 'row' }, h('button', { type: 'submit', class: 'btn primary' }, 'Save'), btn('Cancel', () => { formBox.textContent = ''; }))));
-    f.name.focus();
-  }
-  el.append(h('div', { class: 'toolbar' }, btn('+ Add user', () => openForm(null), 'primary')), msg, formBox, list);
-  await load();
-};
-
 // ---------- Sales History (admin and staff) ----------
 const localDate = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const showDate = (s) => String(s).replace('T', ' ').slice(0, 16);
@@ -309,42 +194,4 @@ Pages['sales-history'] = async (el) => {
       btn('Clear', () => { from.value = to.value = ''; load(); })),
     msg, list, detail);
   await load();
-};
-
-// ---------- Reports (admin) ----------
-Pages.reports = async (el) => {
-  const msg = msgBox();
-  const period = h('select', {}, h('option', { value: 'day' }, 'By day'), h('option', { value: 'month' }, 'By month'));
-  const now = new Date(), start = new Date(Date.now() - 29 * 86400000);
-  const from = h('input', { type: 'date', value: localDate(start) }), to = h('input', { type: 'date', value: localDate(now) });
-  const out = h('div');
-
-  async function run() {
-    msg.clear(); out.textContent = '';
-    try {
-      const q = new URLSearchParams({ period: period.value, from: from.value, to: to.value });
-      const r = await api('GET', '/api/reports/sales?' + q);
-      const max = Math.max(1, ...r.rows.map((x) => x.revenue));
-      const card = (label, value) => h('div', { class: 'card' }, h('div', { class: 'card-label' }, label), h('div', { class: 'card-value' }, value));
-      out.append(
-        h('div', { class: 'cards' }, card('Revenue', money(r.total_revenue)), card('Orders', r.total_orders),
-          card('Average order', money(r.total_orders ? r.total_revenue / r.total_orders : 0))),
-        h('h3', {}, 'Revenue ' + (r.period === 'month' ? 'per month' : 'per day')),
-        r.rows.length ? h('div', { class: 'bars', role: 'img', 'aria-label': 'Revenue bar chart' },
-          r.rows.map((x) => h('div', { class: 'bar-row' }, h('span', { class: 'bar-label' }, x.period),
-            h('span', { class: 'bar-track' }, h('span', { class: 'bar-fill', style: 'width:' + Math.max(2, Math.round(x.revenue / max * 100)) + '%' })),
-            h('span', { class: 'bar-value' }, money(x.revenue))))) : null,
-        table(['Period', 'Orders', 'Revenue'],
-          r.rows.map((x) => h('tr', {}, h('td', {}, x.period), h('td', { class: 'num' }, x.orders), h('td', { class: 'num' }, money(x.revenue)))),
-          'No sales in this period.'),
-        h('h3', {}, 'Top 5 products'),
-        table(['SKU', 'Product', 'Qty sold', 'Revenue'],
-          r.top_products.map((t) => h('tr', {}, h('td', {}, t.sku), h('td', {}, t.name), h('td', { class: 'num' }, t.qty_sold), h('td', { class: 'num' }, money(t.revenue)))),
-          'No products sold in this period.'));
-    } catch (err) { msg.show(err.message); }
-  }
-
-  el.append(h('form', { class: 'inline-form', onsubmit: (e) => { e.preventDefault(); run(); } },
-    field('Group', period), field('From', from), field('To', to), h('button', { type: 'submit', class: 'btn primary' }, 'Show report')), msg, out);
-  await run();
 };
