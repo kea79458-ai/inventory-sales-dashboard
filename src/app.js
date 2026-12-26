@@ -23,4 +23,11 @@ app.get('/api/admin-check', authenticate, requireRole('admin'), (req, res) => {
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
+// Bad JSON body or other errors: always answer with JSON, never an HTML page
+app.use((err, req, res, next) => {
+  if (err && err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid JSON in request' });
+  console.error(err);
+  res.status(err && err.status ? err.status : 500).json({ error: 'Server error' });
+});
+
 module.exports = app;

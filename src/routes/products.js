@@ -1,7 +1,7 @@
 const express = require('express');
 const pool = require('../db');
 const { authenticate, requireRole } = require('../middleware/auth');
-const { isInt, toInt, isMoney, text, fail, serverError } = require('../validate');
+const { isInt, isQty, toInt, isMoney, text, fail, serverError } = require('../validate');
 
 const router = express.Router();
 router.use(authenticate);
@@ -17,7 +17,7 @@ function parse(body) {
   if (!sku) return { error: 'SKU is required (max 30 characters)' };
   if (!name) return { error: 'Product name is required (max 150 characters)' };
   if (!isMoney(unit_price)) return { error: 'Price must be a number 0 or more' };
-  if (!isInt(reorder_level, 0)) return { error: 'Reorder level must be a whole number 0 or more' };
+  if (!isQty(reorder_level, 0)) return { error: 'Reorder level must be a whole number 0 or more' };
   return { value: { category_id, sku, name, unit_price, reorder_level } };
 }
 
@@ -29,7 +29,11 @@ router.get('/', async (req, res) => {
     const q = '%' + String(req.query.search).trim() + '%';
     args.push(q, q);
   }
-  if (req.query.category_id) { where.push('p.category_id = ?'); args.push(Number(req.query.category_id)); }
+  if (req.query.category_id) {
+    const cid = Number(req.query.category_id);
+    if (!Number.isInteger(cid) || cid < 1) return fail(res, 'Invalid category');
+    where.push('p.category_id = ?'); args.push(cid);
+  }
   try {
     const [rows] = await pool.query(
       `SELECT p.product_id, p.category_id, c.name AS category_name, p.sku, p.name,

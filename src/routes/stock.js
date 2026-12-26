@@ -1,7 +1,7 @@
 const express = require('express');
 const pool = require('../db');
 const { authenticate, requireRole } = require('../middleware/auth');
-const { isInt, toInt, fail, serverError } = require('../validate');
+const { isInt, isQty, toInt, fail, serverError } = require('../validate');
 
 const router = express.Router();
 router.use(authenticate, requireRole('admin'));
@@ -11,10 +11,12 @@ router.post('/', async (req, res) => {
   const product_id = toInt(req.body.product_id);
   const quantity = toInt(req.body.quantity);
   if (!isInt(product_id, 1)) return fail(res, 'Please choose a product');
-  if (!isInt(quantity, 1)) return fail(res, 'Quantity must be a whole number of 1 or more');
+  if (!isQty(quantity, 1)) return fail(res, 'Quantity must be a whole number of 1 or more');
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
+    const [[cur]] = await conn.query('SELECT stock_qty FROM products WHERE product_id = ? FOR UPDATE', [product_id]);
+    if (cur && cur.stock_qty + quantity > 2000000000) { await conn.rollback(); return fail(res, 'Stock quantity is too large'); }
     const [u] = await conn.query('UPDATE products SET stock_qty = stock_qty + ? WHERE product_id = ?', [quantity, product_id]);
     if (!u.affectedRows) { await conn.rollback(); return fail(res, 'Product not found', 404); }
     await conn.query('INSERT INTO stock_movements (product_id, user_id, quantity) VALUES (?,?,?)',

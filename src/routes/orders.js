@@ -1,7 +1,7 @@
 const express = require('express');
 const pool = require('../db');
 const { authenticate } = require('../middleware/auth');
-const { isInt, toInt, fail, serverError } = require('../validate');
+const { isInt, isQty, toInt, fail, serverError } = require('../validate');
 
 const router = express.Router();
 router.use(authenticate);
@@ -17,7 +17,7 @@ router.post('/', async (req, res) => {
   const lines = new Map();
   for (const it of raw) {
     const pid = toInt(it && it.product_id), qty = toInt(it && it.quantity);
-    if (!isInt(pid, 1) || !isInt(qty, 1)) return fail(res, 'Each line needs a product and a quantity of 1 or more');
+    if (!isInt(pid, 1) || !isQty(qty, 1)) return fail(res, 'Each line needs a product and a quantity of 1 or more');
     lines.set(pid, (lines.get(pid) || 0) + qty);
   }
 
