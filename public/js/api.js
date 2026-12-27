@@ -7,9 +7,11 @@ const Auth = {
 };
 
 async function api(method, url, body) {
-  const headers = { 'Content-Type': 'application/json' };
+  const isCsv = typeof body === 'string';
+  const headers = { 'Content-Type': isCsv ? 'text/csv' : 'application/json' };
   if (Auth.token()) headers.Authorization = 'Bearer ' + Auth.token();
-  const res = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  const payload = body == null ? undefined : isCsv ? body : JSON.stringify(body);
+  const res = await fetch(url, { method, headers, body: payload });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const err = new Error(data.error || 'Request failed');

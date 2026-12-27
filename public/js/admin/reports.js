@@ -1,9 +1,38 @@
 Pages.reports = async (el) => {
   const msg = msgBox();
+  const importMsg = msgBox();
   const period = h('select', {}, h('option', { value: 'day' }, 'By day'), h('option', { value: 'month' }, 'By month'));
   const now = new Date(), start = new Date(Date.now() - 29 * 86400000);
   const from = h('input', { type: 'date', value: localDate(start) }), to = h('input', { type: 'date', value: localDate(now) });
   const out = h('div');
+  const csvFile = h('input', { type: 'file', accept: '.csv,text/csv' });
+  const importButton = h('button', { type: 'submit', class: 'btn primary' }, 'Upload sales CSV');
+  const template = h('a', {
+    href: 'data:text/csv;charset=utf-8,' + encodeURIComponent('external_order_id,order_date,sku,quantity,unit_price\r\n'),
+    download: 'sales-import-template.csv',
+  }, 'Download CSV template');
+  const importForm = h('form', { class: 'panel', onsubmit: async (e) => {
+    e.preventDefault(); importMsg.clear();
+    const file = csvFile.files[0];
+    if (!file) { importMsg.show('Choose a CSV file first'); return; }
+    if (!file.name.toLowerCase().endsWith('.csv')) { importMsg.show('Choose a .csv file'); return; }
+    if (file.size > 5 * 1024 * 1024) { importMsg.show('CSV files must be 5 MB or smaller'); return; }
+    importButton.disabled = true;
+    try {
+      const result = await api('POST', '/api/orders/import', await file.text());
+      csvFile.value = '';
+      from.value = result.from;
+      to.value = result.to;
+      await run();
+      importMsg.show(`Imported ${result.orders} order(s) with ${result.lines} item row(s).`, true);
+    } catch (err) { importMsg.show(err.message); }
+    finally { importButton.disabled = false; }
+  } },
+    h('h3', {}, 'Import sales from CSV'),
+    h('p', {}, 'Use existing product SKUs. Add one row per item and repeat external_order_id for items in the same order. Imported history appears in reports and sales history under your account without changing current stock.'),
+    h('p', {}, 'Required columns: external_order_id, order_date (YYYY-MM-DD), sku, quantity, unit_price. Duplicate external order IDs are rejected.'),
+    h('div', { class: 'row' }, field('CSV file', csvFile), template, importButton),
+    importMsg);
 
   async function run() {
     msg.clear(); out.textContent = '';
@@ -30,7 +59,7 @@ Pages.reports = async (el) => {
     } catch (err) { msg.show(err.message); }
   }
 
-  el.append(h('form', { class: 'inline-form', onsubmit: (e) => { e.preventDefault(); run(); } },
+  el.append(importForm, h('form', { class: 'inline-form', onsubmit: (e) => { e.preventDefault(); run(); } },
     field('Group', period), field('From', from), field('To', to), h('button', { type: 'submit', class: 'btn primary' }, 'Show report')), msg, out);
   await run();
 };

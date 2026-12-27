@@ -59,3 +59,9 @@ CREATE TABLE IF NOT EXISTS sales_order_items (
   CONSTRAINT fk_item_order FOREIGN KEY (order_id) REFERENCES sales_orders(order_id) ON DELETE CASCADE,
   CONSTRAINT fk_item_product FOREIGN KEY (product_id) REFERENCES products(product_id)
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS sales_order_import_refs (
+  external_order_id VARCHAR(100) COLLATE utf8mb4_bin PRIMARY KEY,
+  order_id INT NOT NULL UNIQUE,
+  CONSTRAINT fk_import_ref_order FOREIGN KEY (order_id) REFERENCES sales_orders (order_id) ON DELETE CASCADE
+) ENGINE=InnoDB;

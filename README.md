@@ -22,8 +22,9 @@ Categories and products (CRUD, search, SKU), stock-in, sales orders with automat
 Run all tests: `npm test` (27 tests).
 
 ## Sprint 3 scope
-Sales History (date filter, order details; staff see only their own orders) and Reports (admin: revenue by day or month, bar chart, top 5 products).
-New API: GET /api/orders, GET /api/orders/:id, GET /api/reports/sales. `npm test` now runs 34 tests.
+Sales History (date filter, order details; staff see only their own orders) and Reports (admin: revenue by day or month, bar chart, top 5 products). Admins can import historical sales from CSV in Reports; imported orders are attributed to the uploader and appear in reports and sales history without changing current stock.
+CSV columns: `external_order_id,order_date,sku,quantity,unit_price`. Use one row per sold item, repeat `external_order_id` for multiple items in an order, and use an existing product SKU. Duplicate external order IDs are rejected. After updating an existing database, run `npm run db:init` to create the import-reference table.
+New API: GET /api/orders, GET /api/orders/:id, POST /api/orders/import, GET /api/reports/sales. `npm test` includes CSV import coverage.
 
 ## Frontend structure
 The shared application shell and role-based navigation are in `public/app.html` and `public/js/app.js`. Shared screen implementations and UI helpers are in `public/js/pages.js`; admin-only screens are split into `public/js/admin/` by screen.
