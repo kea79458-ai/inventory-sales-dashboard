@@ -21,7 +21,8 @@ function msgBox() {
 function table(headers, rows, empty) {
   if (!rows.length) return h('p', { class: 'empty' }, empty || 'No data yet.');
   return h('div', { class: 'tablewrap' }, h('table', {},
-    h('thead', {}, h('tr', {}, headers.map((x) => h('th', {}, x)))),
+    h('thead', {}, h('tr', {}, headers.map((x, i) => h('th',
+      rows.every((row) => row.children[i] && row.children[i].classList.contains('num')) ? { class: 'num' } : {}, x)))),
     h('tbody', {}, rows)));
 }
 function field(label, input) { return h('label', { class: 'field' }, h('span', {}, label), input); }
@@ -151,7 +152,7 @@ Pages['sales-history'] = async (el) => {
   const msg = msgBox();
   const isAdmin = Auth.user().role === 'admin';
   const from = h('input', { type: 'date' }), to = h('input', { type: 'date' });
-  const list = h('div'), detail = h('div');
+  const list = h('div', { class: 'sales-history-list' }), detail = h('div');
 
   async function openDetail(id) {
     detail.textContent = '';

@@ -57,6 +57,9 @@ td.num, th.num { text-align:right; }
 td.low { color:var(--red); font-weight:600; }
 td.actions { white-space:nowrap; text-align:right; }
 td.actions .btn { padding:4px 10px; font-size:13px; margin-left:4px; }
+.sales-history-list table { max-width:none; font-size:18px; }
+.sales-history-list th, .sales-history-list td { padding:14px 12px; }
+.sales-history-list td.actions .btn { padding:5px 14px; font-size:16px; }
 .msg { min-height:20px; margin:8px 0; font-size:14px; }
 .msg.ok { color:#1b6e3a; } .msg.bad { color:var(--red); }
 .empty { color:#666; }
